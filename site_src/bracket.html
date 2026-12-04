@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tournament bracket · NCAA Volleyball</title>
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%90%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="bracket">
-<main id="content" class="bracketpage"><h1>Tournament bracket</h1><p class="muted">Loading…</p></main>
+<main id="content" class="bracketpage"><h1>🏆 Tournament bracket</h1><p class="loading" role="status"><span class="ball">🏐</span> Setting up the next point…</p></main>
 <script src="assets/app.js"></script>
 <script>
 var ROUND = {1: "First round", 2: "Second round", 3: "Regional semifinals", 4: "Regional finals", 5: "National semifinals", 6: "National championship"};
@@ -26,9 +28,21 @@ function slot(g, s) {
     (name ? (t[3] ? '<a class="nm" href="team.html?id=' + t[3] + '">' + esc(name) + "</a>" : '<span class="nm">' + esc(name) + "</span>") : '<span class="nm">To be decided</span>') +
     '<span class="sc">' + (t[2] != null ? t[2] : "") + "</span></div>";
 }
+// The NCAA gives Eastern times as "HH:MM"; Central is always exactly one hour earlier (both zones switch for DST together).
+function toCT(date, time) {
+  if (!date) return {date: "", time: ""};
+  var d = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)));
+  if (!time) return {date: date, time: ""};
+  var m = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!m) return {date: date, time: time};
+  var mins = +m[1] * 60 + +m[2] - 60;
+  if (mins < 0) { mins += 1440; d.setUTCDate(d.getUTCDate() - 1); }
+  var h = Math.floor(mins / 60), ap = h >= 12 ? "PM" : "AM", h12 = h % 12 || 12;
+  return {date: d.toISOString().slice(0, 10), time: h12 + ":" + ("0" + (mins % 60)).slice(-2) + " " + ap};
+}
 function game(p) {
-  var g = B.games[p], when = "Date TBA";
-  if (g.date) when = parseInt(g.date.slice(5, 7), 10) + "/" + parseInt(g.date.slice(8, 10), 10) + (g.time ? " · " + esc(g.time) + " ET" : "");
+  var g = B.games[p], when = "Date TBA", c = toCT(g.date, g.time);
+  if (g.date) when = parseInt(c.date.slice(5, 7), 10) + "/" + parseInt(c.date.slice(8, 10), 10) + (c.time ? " · " + esc(c.time) + " CT" : "");
   return '<div class="game" id="game-' + p + '"><div class="when">' + when + (g.status === "live" ? ' · <b style="color:#ff9d9d">LIVE</b>' : "") + "</div>" + slot(g, "a") + slot(g, "b") + "</div>";
 }
 function region(r) {
@@ -42,7 +56,8 @@ function lines() {
   Object.keys(B.games).map(Number).sort(function (a, b) { return Math.floor(a / 100) - Math.floor(b / 100) || a - b; }).forEach(function (pos) {
     var g = B.games[pos], rnd = Math.floor(pos / 100), rg = regionOf(pos);
     var reg = rnd >= 5 ? "Final Four" : B.regions.filter(function (r) { return r.final === rg; })[0].name;
-    out.push({round: ROUND[rnd], game: pos, region: reg, date: g.date || "", time: g.time || "",
+    var ct = toCT(g.date, g.time);
+    out.push({round: ROUND[rnd], game: pos, region: reg, date: ct.date, time_ct: ct.time,
       team_a: g.a[0] || "TBD", seed_a: g.a[1] || "", sets_a: g.a[2] == null ? "" : g.a[2],
       team_b: g.b[0] || "TBD", seed_b: g.b[1] || "", sets_b: g.b[2] == null ? "" : g.b[2],
       winner: g.w ? g[g.w][0] : ""});
@@ -57,7 +72,7 @@ function asText() {
     if (r.round !== last) { t.push("", r.round.toUpperCase()); last = r.round; }
     var a = r.seed_a ? "(" + r.seed_a + ") " + r.team_a : r.team_a, b = r.seed_b ? "(" + r.seed_b + ") " + r.team_b : r.team_b;
     if (r.winner) t.push("  " + (r.sets_a !== "" ? a + " " + r.sets_a + ", " + b + " " + r.sets_b : a + " vs " + b) + "  -> " + r.winner + " advances");
-    else t.push("  " + a + " vs " + b + (r.date ? "  [" + r.date + " " + r.time + " ET]" : ""));
+    else t.push("  " + a + " vs " + b + (r.date ? "  [" + r.date + (r.time_ct ? " " + r.time_ct + " CT" : "") + "]" : ""));
   });
   if (champion()) t.push("", "NATIONAL CHAMPION: " + champion());
   return t.join("\n") + "\n";
@@ -86,19 +101,22 @@ getJSON("bracket.json").then(function (d) {
   if (!d) { fail("No bracket is available yet."); return; }
   B = d;
   var R = {}; d.regions.forEach(function (r) { R[r.final] = r; });
-  var h = "<h1>" + d.year + ' tournament bracket</h1><p class="lead">NCAA Division I women\'s volleyball championship: 64 teams, single elimination. Winners move forward automatically each day as results come in. Numbers beside teams are seeds; scores are sets won.</p>';
+  var h = "<h1>🏆 " + d.year + ' tournament bracket</h1><p class="lead">NCAA Division I women\'s volleyball championship: 64 teams, single elimination. Winners move forward automatically each day as results come in. Numbers beside teams are seeds; scores are sets won.</p>';
   h += d.source === "projected"
     ? '<div class="notice warn"><span class="pill warn">PROJECTED</span> The NCAA has not announced the official field yet. This is our best guess from the AVCA poll and win-loss records, not the real bracket.</div>'
     : '<div class="notice"><span class="pill">OFFICIAL</span> This is the field announced by the NCAA. Last updated ' + esc((d.updated || "").replace("T", " ")) + ".</div>";
-  if (champion()) h += '<div class="champ"><span class="muted">' + d.year + ' national champion</span><b>🏆 ' + esc(champion()) + "</b></div>";
+  if (champion()) h += '<div class="champ" id="champ"><span class="muted">' + d.year + ' national champion</span><b>🏆 ' + esc(champion()) + "</b></div>";
   h += '<div class="tools"><button class="btn" type="button" id="copy-btn">Copy bracket as text</button>' +
     '<button class="btn ghost" type="button" id="csv-btn">Download CSV</button>' +
     '<button class="btn ghost" type="button" id="txt-btn">Open as plain text</button><span id="copied" role="status" aria-live="polite"></span></div>';
   h += '<div class="center"><div><h3>National semifinal</h3>' + game(501) + "</div><div><h3>National championship</h3>" + game(601) +
     "</div><div><h3>National semifinal</h3>" + game(502) + "</div></div>";
   h += '<div class="regions">' + region(R[401]) + region(R[403]) + region(R[402]) + region(R[404]) + "</div>";
-  h += '<p class="muted" style="margin-top:18px">Regional and national sites are announced by the NCAA as the tournament goes on. Times are Eastern. Click a team to see its players.</p>';
+  h += '<p class="muted" style="margin-top:18px">Regional and national sites are announced by the NCAA as the tournament goes on. Times are Central (CT). Click a team to see its players.</p>';
   document.getElementById("content").innerHTML = h;
+  var champEl = document.getElementById("champ");
+  if (champEl) { champEl.tabIndex = 0; champEl.title = "Pop!"; champEl.addEventListener("click", function () { window.confetti(champEl); }); if (!sessionStorage.getItem("champ-confetti")) { sessionStorage.setItem("champ-confetti", "1"); setTimeout(function () { window.confetti(champEl); }, 400); } }
+  document.querySelectorAll(".tm.win").forEach(function (el) { el.title = "Winner! Click to celebrate"; el.addEventListener("click", function (e) { if (e.target.tagName !== "A") window.confetti(el); }); });
   var note = document.getElementById("copied");
   document.getElementById("copy-btn").addEventListener("click", function () { copy(asText(), note); });
   document.getElementById("csv-btn").addEventListener("click", function () { openBlob(asCSV(), "text/csv", "ncaa-volleyball-bracket-" + B.year + ".csv"); });

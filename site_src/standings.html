@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Standings · NCAA Volleyball</title>
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%90%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="standings">
-<main id="content"><h1>Standings</h1><p class="muted">Loading…</p></main>
+<main id="content"><h1>Standings</h1><p class="loading" role="status"><span class="ball">🏐</span> Setting up the next point…</p></main>
 <script src="assets/app.js"></script>
 <script>
 var OTHER = "Independent / Other", rows = [], view = "conf";
@@ -32,7 +34,7 @@ function render() {
       })];
     });
   }
-  var h = '<h1>Standings</h1><p class="lead">Win-loss records for ' + teams.length + ' Division I teams. Conference record counts matches between teams of the same conference before the NCAA tournament. Click a column heading to sort.</p>' +
+  var h = '<h1>📊 Standings</h1><p class="lead">Win-loss records for ' + teams.length + ' Division I teams. Conference record counts matches between teams of the same conference before the NCAA tournament. Click a column heading to sort.</p>' +
     '<div class="controls"><span class="seg" role="group" aria-label="View">' +
     '<button type="button" data-view="conf" class="' + (view === "conf" ? "on" : "") + '">By conference</button>' +
     '<button type="button" data-view="all" class="' + (view === "all" ? "on" : "") + '">All teams</button></span></div>';

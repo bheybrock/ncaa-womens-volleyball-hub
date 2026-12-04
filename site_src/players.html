@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Players · NCAA Volleyball</title>
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%90%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="players">
-<main id="content"><h1>Player rankings</h1><p class="muted">Loading…</p></main>
+<main id="content"><h1>⭐ Player rankings</h1><p class="loading" role="status"><span class="ball">🏐</span> Setting up the next point…</p></main>
 <script src="assets/app.js"></script>
 <script>
 var STATS = [["kills", "Kills", 5], ["digs", "Digs", 6], ["assists", "Assists", 7], ["aces", "Aces", 8], ["errors", "Service errors", 9]];
@@ -40,7 +42,7 @@ function shell() {
     .filter(function (o) { return players.some(function (p) { return String(p[3]) === o[0]; }); })
     .sort(function (a, b) { return a[1].toLowerCase().localeCompare(b[1].toLowerCase()); }));
   document.getElementById("content").innerHTML =
-    '<h1>Player rankings</h1><p class="lead">Every player ranked by the stat you pick, from the box scores. A minimum number of sets played keeps one-match wonders off the top.</p>' +
+    '<h1>⭐ Player rankings</h1><p class="lead">Every player ranked by the stat you pick, from the box scores. A minimum number of sets played keeps one-match wonders off the top.</p>' +
     '<form class="bar-form" id="f" onsubmit="return false">' +
     '<label>Rank by<select id="f-sort" aria-label="Rank by">' + opts(STATS.map(function (s) { return [s[0], s[1]]; }), st.sort) + "</select></label>" +
     '<label>Conference<select id="f-conf">' + opts([["", "All conferences"]].concat(confs.map(function (c) { return [c, c]; })), st.conf) + "</select></label>" +
@@ -95,7 +97,7 @@ function draw() {
     });
     h += "</tr>";
   });
-  if (!view.length) h += '<tr><td colspan="15" class="muted" style="text-align:center;padding:30px">No players match. Try lowering the minimum sets.</td></tr>';
+  if (!view.length) h += '<tr><td colspan="15" class="muted" style="text-align:center;padding:30px"><span class="empty-emoji">🙈</span><br>Swing and a miss! No players match. Try lowering the minimum sets.</td></tr>';
   document.getElementById("table").innerHTML = h + "</tbody></table></div>";
   document.querySelectorAll("button.sort").forEach(function (b) {
     b.addEventListener("click", function () { st.sort = b.dataset.sort; st.page = 1; document.getElementById("f-sort").value = st.sort; draw(); });

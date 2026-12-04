@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Player · NCAA Volleyball</title>
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8F%90%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="player">
-<main id="content"><p class="muted">Loading…</p></main>
+<main id="content"><p class="loading" role="status"><span class="ball">🏐</span> Setting up the next point…</p></main>
 <script src="assets/app.js"></script>
 <script>
 var CX = {4: 65, 3: 165, 2: 265, 5: 65, 6: 165, 1: 265};
@@ -17,7 +19,7 @@ function render(p, low) {
   document.title = p.first + " " + p.last + " · NCAA Volleyball";
   var g = p.games, tot = [0, 0, 0, 0, 0];
   g.forEach(function (r) { for (var i = 0; i < 5; i++) tot[i] += r[4 + i]; });
-  var h = '<p><a href="team.html?id=' + p.team_id + '">← ' + esc(p.team) + ' players</a></p><h1>' + esc(p.first + " " + p.last) + "</h1>" +
+  var h = '<p><a href="team.html?id=' + p.team_id + '">← ' + esc(p.team) + ' players</a></p><h1>🏐 ' + esc(p.first + " " + p.last) + "</h1>" +
     '<p class="muted">' + esc(p.team) + " · " + g.length + " game" + (g.length === 1 ? "" : "s") + " in database</p><h2>Season totals</h2><div class=\"tiles\">" +
     ["Kills", "Digs", "Assists", "Aces", "Service errors"].map(function (l, i) { return '<div class="tile"><b>' + tot[i] + "</b>" + l + "</div>"; }).join("") + "</div>" +
     '<h2>Game by game</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Opponent</th><th>Kills</th><th>Digs</th><th>Assists</th><th>Aces</th><th>Svc errors</th></tr></thead><tbody>' +
@@ -29,11 +31,11 @@ function render(p, low) {
     '<label>Game <select id="court-game"><option value="all">All games</option>' +
     g.map(function (r) { return '<option value="' + r[0] + '">' + esc(r[1] + " " + r[2] + " " + r[3]) + "</option>"; }).join("") +
     '</select></label><span id="court-count" class="muted" aria-live="polite"></span></div>';
-  h += '<svg id="court" viewBox="0 0 330 360" role="img" aria-label="Estimated court positions"><rect x="15" y="20" width="300" height="300" fill="#1c2a3d" stroke="#e8eaf0" stroke-width="2"/>' +
-    '<line x1="15" y1="220" x2="315" y2="220" stroke="#e8eaf0" stroke-width="2"/><text x="165" y="12" text-anchor="middle" class="svgtxt">NET</text><rect x="15" y="18" width="300" height="4" fill="#e8eaf0"/>';
+  h += '<svg id="court" viewBox="0 0 330 360" role="img" aria-label="Estimated court positions"><rect x="15" y="20" width="300" height="300" class="court-bg"/>' +
+    '<line class="court-line" x1="15" y1="220" x2="315" y2="220"/><text x="165" y="12" text-anchor="middle" class="svgtxt">NET</text><rect class="court-net" x="15" y="18" width="300" height="4" rx="2"/>';
   [4, 3, 2, 5, 6, 1].forEach(function (z) {
     var front = z >= 2 && z <= 4, ty = front ? 40 : 238;
-    h += '<rect id="zone-' + z + '" x="' + (CX[z] - 50) + '" y="' + (front ? 22 : 220) + '" width="100" height="' + (front ? 198 : 100) + '" fill="#7aa2ff" fill-opacity="0" stroke="#3b4658" stroke-dasharray="4 4"/>' +
+    h += '<rect id="zone-' + z + '" x="' + (CX[z] - 50) + '" y="' + (front ? 22 : 220) + '" width="100" height="' + (front ? 198 : 100) + '" class="zone" fill-opacity="0"/>' +
       '<text x="' + (CX[z] - 44) + '" y="' + ty + '" class="svgtxt">Zone ' + z + '</text><text id="zcount-' + z + '" x="' + (CX[z] + 44) + '" y="' + ty + '" text-anchor="end" class="svgtxt bold"></text>';
   });
   h += '<text x="322" y="120" class="svgtxt" transform="rotate(90 322 120)" text-anchor="middle">FRONT ROW</text><text x="322" y="270" class="svgtxt" transform="rotate(90 322 270)" text-anchor="middle">BACK ROW</text><g id="dots">';
@@ -43,8 +45,8 @@ function render(p, low) {
     var x = CX[z] + dx * 70, y = front ? 100 + dy * 120 : 270 + dy * 60, isLow = d[3] < low * 100;
     h += '<circle class="dot' + (isLow ? " low" : "") + '" data-action="' + d[1] + '" data-game="' + d[0] + '" data-zone="' + z + '" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6"><title>' + (d[1] ? "assist" : "kill") + ", zone " + z + ", confidence " + d[3] + "%</title></circle>";
   });
-  h += '</g></svg><p class="legend"><span class="key"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="#7aa2ff" stroke="#fff"/></svg> Higher confidence</span>' +
-    '<span class="key"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="none" stroke="#7aa2ff" stroke-dasharray="2 2" stroke-opacity=".7"/></svg> Low confidence (under ' + Math.round(low * 100) + '%, dim and hollow)</span><span class="key">Darker zone = more plays</span></p>' +
+  h += '</g></svg><p class="legend"><span class="key"><svg width="14" height="14"><circle class="dot" cx="7" cy="7" r="6"/></svg> Higher confidence</span>' +
+    '<span class="key"><svg width="14" height="14"><circle class="dot low" cx="7" cy="7" r="6"/></svg> Low confidence (under ' + Math.round(low * 100) + '%, dim and hollow)</span><span class="key">Darker zone = more plays</span></p>' +
     '<p class="muted" id="court-unplaced"></p>';
   document.getElementById("content").innerHTML = h;
 
