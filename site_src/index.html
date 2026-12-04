@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teams · NCAA Volleyball</title>
+<meta name="color-scheme" content="dark">
+<meta name="description" content="NCAA Division I women's volleyball: teams, standings, the national tournament bracket and player rankings.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="index">
+<main id="content"><h1>Teams</h1><p class="muted">Loading…</p></main>
+<script src="assets/app.js"></script>
+<script>
+getJSON("teams.json").then(function (teams) {
+  var OTHER = "Independent / Other", groups = {};
+  teams.forEach(function (t) { (groups[t.conf] = groups[t.conf] || []).push(t); });
+  var names = Object.keys(groups).sort(function (a, b) {
+    return (a === OTHER) - (b === OTHER) || a.toLowerCase().localeCompare(b.toLowerCase());
+  });
+  var h = "<h1>Teams</h1><p class=\"muted\">" + teams.length + " teams, grouped by conference. Pick a team to see its players.</p>";
+  if (names.length > 1) h += '<nav class="jump" aria-label="Jump to a conference">' +
+    names.map(function (n, i) { return '<a href="#conf-' + (i + 1) + '">' + esc(n) + "</a>"; }).join("") + "</nav>";
+  names.forEach(function (n, i) {
+    h += '<h2 class="conf" id="conf-' + (i + 1) + '">' + esc(n) + " <small>" + groups[n].length + " teams</small></h2><div class=\"grid\">";
+    groups[n].forEach(function (t) {
+      h += '<a class="card" style="border-top-color:' + esc(t.color || "#7aa2ff") + '" href="team.html?id=' + t.id + '">' +
+        '<div class="name">' + esc(t.name) + '</div><div class="muted">' + esc(t.mascot || "") + "</div>" +
+        '<div class="muted">' + t.players + " players · " + t.games + " games</div></a>";
+    });
+    h += "</div>";
+  });
+  document.getElementById("content").innerHTML = h;
+  if (location.hash) { var el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+}).catch(function (e) { fail("Could not load data: " + e.message); });
+</script>
+</body>
+</html>

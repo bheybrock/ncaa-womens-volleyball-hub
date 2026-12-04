@@ -1,0 +1,81 @@
+name: Update data and publish site
+
+# Runs every night (and at midday) to pull new games, then rebuilds and publishes the website.
+# You can also run it by hand: Actions tab -> "Update data and publish site" -> Run workflow.
+on:
+  schedule:
+    - cron: "17 8 * * *"    # about 2-3 am US Central
+    - cron: "17 20 * * *"   # about 2-3 pm US Central
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: "Fetch new games first? (untick to just rebuild the site from saved data)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - "site_src/**"
+      - "build_site.py"
+      - "pipeline/**"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: write   # to save the updated data file on the "data-seed" release
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download saved data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download data-seed --pattern volleyball-seed.db.gz --pattern refresh_status.json --dir . --clobber
+          gunzip -f volleyball-seed.db.gz
+          mv volleyball-seed.db pipeline/volleyball.db
+          mv refresh_status.json pipeline/refresh_status.json
+
+      - name: Fetch new games (nightly)
+        id: refresh
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh)
+        continue-on-error: true
+        run: python pipeline/refresh.py --ci
+
+      - name: Save updated data
+        if: steps.refresh.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/make_seed.py pipeline/volleyball.db volleyball-seed.db.gz
+          gh release upload data-seed volleyball-seed.db.gz pipeline/refresh_status.json --clobber
+
+      - name: Build website
+        run: python build_site.py
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

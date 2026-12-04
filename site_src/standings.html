@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standings · NCAA Volleyball</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="standings">
+<main id="content"><h1>Standings</h1><p class="muted">Loading…</p></main>
+<script src="assets/app.js"></script>
+<script>
+var OTHER = "Independent / Other", rows = [], view = "conf";
+function pct(w, l) { return w + l ? w / (w + l) : 0; }
+function render() {
+  var teams = rows.map(function (t) {
+    return Object.assign({}, t, {pct: pct(t.w, t.l), cpct: pct(t.cw, t.cl)});
+  });
+  var sections;
+  if (view === "all") {
+    teams.sort(function (a, b) { return b.pct - a.pct || b.w - a.w || a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
+    sections = [["All teams", teams]];
+  } else {
+    var g = {};
+    teams.forEach(function (t) { (g[t.conf] = g[t.conf] || []).push(t); });
+    sections = Object.keys(g).sort(function (a, b) {
+      return (a === OTHER) - (b === OTHER) || a.toLowerCase().localeCompare(b.toLowerCase());
+    }).map(function (n) {
+      return [n, g[n].sort(function (a, b) {
+        return b.cpct - a.cpct || b.cw - a.cw || b.pct - a.pct || b.w - a.w || a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+      })];
+    });
+  }
+  var h = '<h1>Standings</h1><p class="lead">Win-loss records for ' + teams.length + ' Division I teams. Conference record counts matches between teams of the same conference before the NCAA tournament. Click a column heading to sort.</p>' +
+    '<div class="controls"><span class="seg" role="group" aria-label="View">' +
+    '<button type="button" data-view="conf" class="' + (view === "conf" ? "on" : "") + '">By conference</button>' +
+    '<button type="button" data-view="all" class="' + (view === "all" ? "on" : "") + '">All teams</button></span></div>';
+  if (view === "conf" && sections.length > 1) h += '<nav class="jump" aria-label="Jump to a conference">' +
+    sections.map(function (s, i) { return '<a href="#conf-' + (i + 1) + '">' + esc(s[0]) + "</a>"; }).join("") + "</nav>";
+  sections.forEach(function (s, i) {
+    if (view === "conf") h += '<h2 class="conf" id="conf-' + (i + 1) + '">' + esc(s[0]) + " <small>" + s[1].length + " teams</small></h2>";
+    h += '<div class="tablewrap"><table class="sortable"><thead><tr><th data-type="n">#</th><th data-type="s">Team</th>' +
+      (view === "all" ? '<th data-type="s">Conference</th>' : "") +
+      '<th class="num" data-type="n">AVCA</th><th class="num" data-type="n">Overall</th><th class="num" data-type="n">Pct</th>' +
+      '<th class="num" data-type="n">Conf</th><th class="num" data-type="n">Conf pct</th><th class="num" data-type="n">Sets</th></tr></thead><tbody>';
+    s[1].forEach(function (t, j) {
+      var hasC = t.cw + t.cl > 0, dash = '<span class="muted">–</span>';
+      h += '<tr><td class="rank" data-v="' + (j + 1) + '">' + (j + 1) + '</td><td data-v="' + esc(t.name.toLowerCase()) + '">' + teamLink(t.id, t.name) + "</td>" +
+        (view === "all" ? '<td class="muted" data-v="' + esc(t.conf.toLowerCase()) + '">' + esc(t.conf) + "</td>" : "") +
+        '<td class="num" data-v="' + (t.rank || 99) + '">' + (t.rank ? '<span class="avca">#' + t.rank + "</span>" : dash) + "</td>" +
+        '<td class="num" data-v="' + t.w + '">' + t.w + "-" + t.l + "</td>" +
+        '<td class="num" data-v="' + t.pct + '">' + t.pct.toFixed(3) + "</td>" +
+        '<td class="num" data-v="' + t.cw + '">' + (hasC ? t.cw + "-" + t.cl : dash) + "</td>" +
+        '<td class="num" data-v="' + (hasC ? t.cpct : -1) + '">' + (hasC ? t.cpct.toFixed(3) : dash) + "</td>" +
+        '<td class="num" data-v="' + (t.sw - t.sl) + '">' + t.sw + "-" + t.sl + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+  });
+  document.getElementById("content").innerHTML = h;
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () { view = b.dataset.view; render(); });
+  });
+  document.querySelectorAll("table.sortable").forEach(makeSortable);
+}
+function makeSortable(table) {
+  var heads = table.querySelectorAll("thead th");
+  heads.forEach(function (th, col) {
+    th.classList.add("s");
+    th.tabIndex = 0;
+    function sort() {
+      var dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+      if (th.dataset.type === "n" && !th.getAttribute("aria-sort") && col > 1) dir = "descending";
+      heads.forEach(function (x) { x.removeAttribute("aria-sort"); });
+      th.setAttribute("aria-sort", dir);
+      var num = th.dataset.type === "n", list = Array.from(table.tBodies[0].rows);
+      list.sort(function (a, b) {
+        var x = a.cells[col].dataset.v, y = b.cells[col].dataset.v;
+        var r = num ? parseFloat(x) - parseFloat(y) : x.localeCompare(y);
+        return dir === "ascending" ? r : -r;
+      });
+      list.forEach(function (r) { table.tBodies[0].appendChild(r); });
+    }
+    th.addEventListener("click", sort);
+    th.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sort(); } });
+  });
+}
+getJSON("standings.json").then(function (d) { rows = d; render(); }).catch(function (e) { fail("Could not load data: " + e.message); });
+</script>
+</body>
+</html>

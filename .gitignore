@@ -1,0 +1,12 @@
+_ref/
+*.db
+*.db.*
+*.db.gz
+pipeline/cache/
+pipeline/refresh_logs/
+pipeline/refresh.lock
+pipeline/refresh_status.json
+site/
+__pycache__/
+*.pyc
+.DS_Store

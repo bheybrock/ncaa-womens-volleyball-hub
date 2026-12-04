@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team · NCAA Volleyball</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="team">
+<main id="content"><p class="muted">Loading…</p></main>
+<script src="assets/app.js"></script>
+<script>
+var id = parseInt(param("id"), 10);
+getJSON("team/" + id + ".json").then(function (t) {
+  document.title = t.name + " · NCAA Volleyball";
+  var h = '<p><a href="index.html">← All teams</a></p><h1>' + esc(t.full || t.name) + '</h1><p class="muted">' + esc(t.mascot || "") + '</p><div class="grid">';
+  t.players.forEach(function (p) {
+    h += '<a class="card" style="border-top-color:' + esc(t.color || "#7aa2ff") + '" href="player.html?id=' + p[0] + '">' +
+      '<div class="num">#' + esc(p[3] || "–") + '</div><div class="name">' + esc(p[1] + " " + p[2]) + "</div>" +
+      '<div class="muted">' + esc(p[4] || "") + '</div><div class="muted">' + p[5] + " kills · " + p[6] + " digs</div></a>";
+  });
+  document.getElementById("content").innerHTML = h + "</div>";
+}).catch(function () { fail("Team not found. Try the Teams page."); });
+</script>
+</body>
+</html>
