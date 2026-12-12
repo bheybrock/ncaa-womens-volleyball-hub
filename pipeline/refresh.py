@@ -142,6 +142,7 @@ def main():
         run(espn + (["--offline"] if args.offline else []), env, log, "2/7 ESPN scores + AVCA poll")
         run(["load_conferences.py", "--db", str(work)] + (["--offline"] if args.offline else []), env, log, "3/7 team conferences")
         run(["load_tournament.py", "--db", str(work)] + (["--offline"] if args.offline else []), env, log, "4/7 tournament bracket + results")
+        run(["load_set_scores.py", "--db", str(work)] + (["--offline"] if args.offline else []), env, log, "4b/7 tournament set scores")
 
         sys.path.insert(0, str(HERE))
         import position_estimator as pe

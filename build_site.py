@@ -93,6 +93,20 @@ def build_standings(c):
     return out
 
 
+def tournament_set_scores(c):
+    """{game_id: [[home_pts, away_pts], ...]}: final points of each set, from the kept summary table and any raw plays."""
+    queries = []
+    if has_table(c, "game_set_scores"):
+        queries.append("SELECT game_id, set_number, home_pts, away_pts FROM game_set_scores")
+    queries.append("""SELECT game_id, set_number, MAX(home_score), MAX(visitor_score) FROM plays
+                      WHERE home_score IS NOT NULL AND set_number IS NOT NULL GROUP BY game_id, set_number""")
+    by = {}
+    for q in queries:
+        for gid, n, h, v in c.execute(q):
+            by.setdefault(gid, {})[n] = [h, v]
+    return {g: [d[n] for n in sorted(d)] for g, d in by.items()}
+
+
 def build_bracket(c):
     if not has_table(c, "tournament_games"):
         return None
@@ -101,12 +115,18 @@ def build_bracket(c):
         return None
     ids = {r["seo_name"]: r["team_id"] for r in c.execute("SELECT seo_name, team_id FROM teams")}
     games = {}
+    sets_by_game = tournament_set_scores(c)
     for r in c.execute("SELECT * FROM tournament_games WHERE year = ? ORDER BY position_id", (meta["year"],)):
         games[r["position_id"]] = {
             "pos": r["position_id"], "date": r["start_date"], "time": r["start_time"], "status": r["status"],
             "a": [r["a_name"], r["a_seed"], r["a_score"], ids.get(r["a_seo"])],
             "b": [r["b_name"], r["b_seed"], r["b_score"], ids.get(r["b_seo"])],
             "w": r["winner"]}
+        ps = sets_by_game.get(r["contest_id"])
+        if ps and r["winner"]:
+            home = c.execute("SELECT home_team_id FROM games WHERE game_id = ?", (r["contest_id"],)).fetchone()
+            flip = bool(home) and home[0] != ids.get(r["a_seo"])
+            games[r["position_id"]]["sets"] = [[p[1], p[0]] if flip else [p[0], p[1]] for p in ps]
     if len(games) != 63:
         return None
     regions = []

@@ -160,3 +160,4 @@ main > * { animation:pop .35s ease-out both; }
 @media (max-width: 1280px) { .regions { grid-template-columns:minmax(0,1fr); } }
 @media (max-width: 600px) { body { font-size:16px; } .hero { padding:20px; border-radius:22px; } .hero-art { display:none; } .bar { gap:6px 12px; } .grid { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; } }
 @media (min-width: 1281px) { main.bracketpage { max-width:1500px; } }
+.setline { font-size:11px; color:var(--muted); padding:3px 10px; border-top:1px dashed var(--line); font-variant-numeric:tabular-nums; }
